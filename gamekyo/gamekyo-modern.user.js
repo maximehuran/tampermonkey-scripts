@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gamekyo Modern
 // @namespace    https://www.gamekyo.com/
-// @version      1.15.0
+// @version      1.15.1
 // @description  Refonte moderne de Gamekyo : design épuré, mode sombre, responsive, images HD, lecture confortable.
 // @match        https://www.gamekyo.com/*
 // @match        http://www.gamekyo.com/*
@@ -37,6 +37,11 @@
   root.classList.add('gk');
   applyTheme();
   prefersDark.addEventListener('change', () => { if (!savedTheme()) applyTheme(); });
+  // Le mode nuit du site (décembre 2026) pose aussi « gk-dark » sur <html> (script en tête de page, ou son
+  // bouton lune) selon sa propre préférence : notre réglage de thème garde le dernier mot.
+  new MutationObserver(() => {
+    if (root.classList.contains('gk-dark') !== isDark()) root.classList.toggle('gk-dark', isDark());
+  }).observe(root, { attributes: true, attributeFilter: ['class'] });
 
   /* ------------------------------------------------------------------ */
   /* Réglages utilisateur (panneau ⚙︎ dans la barre du haut)            */
@@ -538,6 +543,24 @@ html.gk .comments-popular.heat-2, html.gk .comments-popular.heat-3 { background:
 html.gk .comments-popular.heat-3 { background: linear-gradient(180deg, #FF7A1A 0%, #D7261E 100%) !important; }
 html.gk .comments-popular .heat-flame { width: 10px; height: 12px; }
 html.gk .tip-container-new .score { position: absolute; top: 10px; right: 10px; margin: 0 !important; float: none !important; }
+
+/* Fiche d'un jeu (refonte du site, décembre 2026) : carte .gk-card avec sa propre feuille de style dans la page,
+   couleurs claires codées en dur. On la passe aux couleurs du thème. */
+html.gk .gk-card { color: var(--text); font-family: var(--font); margin: 0 0 14px; }
+html.gk .gk-card .gk-hero { border-radius: var(--radius); box-shadow: var(--shadow); }
+html.gk .gk-card .gk-cover { background: var(--surface); }
+html.gk .gk-card .gk-cell { background: var(--surface-2); border-color: var(--border); }
+html.gk .gk-card .gk-label { color: var(--muted); }
+html.gk .gk-card .gk-value { color: var(--text); }
+html.gk .gk-card .gk-value a { color: var(--accent) !important; }
+html.gk .gk-card .gk-score small { color: var(--muted); }
+html.gk .gk-card .gk-btn { background: var(--surface-2); border-color: var(--border); color: var(--accent) !important; }
+html.gk .gk-card .gk-btn:hover { border-color: var(--accent); box-shadow: none; }
+html.gk .gk-card .gk-btn-main { background: var(--accent); border-color: transparent; color: #fff !important; box-shadow: none; }
+html.gk .gk-card .gk-news { background: var(--surface-2); border-color: var(--border); border-left-color: var(--accent); }
+html.gk .gk-card .gk-news-badge { background: var(--accent); }
+html.gk .gk-card .gk-news-title { color: var(--text) !important; }
+html.gk .gk-card .gk-news-date { color: var(--muted); }
 
 /* Diaporama « À la une » (refonte du site, décembre 2026) */
 html.gk #column-1 > .box-frame-external:has(> .gkh) { background: none !important; border: 0 !important; box-shadow: none !important; overflow: visible; }
@@ -1161,7 +1184,7 @@ html.gk:not(.gk-editing) .gk-edit-panel { display: none; }
 .gk-chip button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 15px; line-height: 1; padding: 0 5px; border-radius: 999px; }
 .gk-chip button:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }
 .gk-edit-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; position: sticky; bottom: 0; padding: 12px 0; background: var(--surface); border-top: 1px solid var(--border); z-index: 5; }
-.gk-edit-actions .gk-btn:disabled { opacity: .5; cursor: default; }
+.gk-edit-actions .gkm-btn:disabled { opacity: .5; cursor: default; }
 .gk-edit-status { font-size: 13px; color: var(--muted); }
 .gk-edit-status.gk-err { color: var(--red); }
 .gk-edit-toolbar { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
@@ -1202,7 +1225,7 @@ html.gk .comment-text .gk-editable:hover { background-color: transparent !import
 }
 .gk-cedit textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .gk-cedit-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.gk-cedit-actions .gk-btn, .gk-cedit-actions .gk-btn-ghost { padding: 7px 16px; }
+.gk-cedit-actions .gkm-btn, .gk-cedit-actions .gkm-btn-ghost { padding: 7px 16px; }
 .gk-editing-comment .gk-act-edit { display: none; }
 html.gk-read-mode :not(.comment-text) > .gk-editable:hover { background-color: transparent !important; box-shadow: none !important; }
 html.gk-read-mode .big-title .gk-editable:hover::after { content: none; }
@@ -1395,7 +1418,7 @@ html.gk img.gk-fade.gk-loaded { opacity: 1; }
 .gk-settings-body h3 { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
 .gk-field { margin-bottom: 14px; }
 .gk-field:last-child { margin-bottom: 0; }
-.gk-label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+.gkm-label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--text); }
 .gk-hint { font-size: 12.5px; line-height: 1.5; color: var(--muted); margin: 8px 0 0; }
 .gk-seg { display: flex; padding: 3px; gap: 3px; border-radius: 12px; background: var(--surface-3); }
 .gk-seg button {
@@ -1431,15 +1454,15 @@ html.gk img.gk-fade.gk-loaded { opacity: 1; }
 }
 #gk-update .gk-update-text { flex: 1; min-width: 200px; }
 #gk-update .gk-update-text small { color: var(--muted); margin-left: 4px; }
-#gk-update a.gk-btn { text-decoration: none; padding: 7px 16px; color: #fff !important; }
+#gk-update a.gkm-btn { text-decoration: none; padding: 7px 16px; color: #fff !important; }
 #gk-update .gk-update-notes { color: var(--accent) !important; font-weight: 600; }
 #gk-update .gk-update-close { background: none; border: 0; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; padding: 2px 6px; }
 #gk-update .gk-update-close:hover { color: var(--text); }
 html.gk #gk-update + #main-container, html.gk #gk-update ~ #main-container { margin-top: 16px !important; }
-.gk-btn, .gk-btn-ghost { border-radius: 999px; padding: 9px 18px; font: 700 14px var(--font); cursor: pointer; }
-.gk-btn { border: 0; background: var(--accent); color: #fff; }
-.gk-btn-ghost { border: 1px solid var(--border); background: var(--surface); color: var(--text-soft); }
-.gk-btn-ghost:hover { color: var(--red); border-color: var(--red); }
+.gkm-btn, .gkm-btn-ghost { border-radius: 999px; padding: 9px 18px; font: 700 14px var(--font); cursor: pointer; }
+.gkm-btn { border: 0; background: var(--accent); color: #fff; }
+.gkm-btn-ghost { border: 1px solid var(--border); background: var(--surface); color: var(--text-soft); }
+.gkm-btn-ghost:hover { color: var(--red); border-color: var(--red); }
 
 /* Rubriques masquées */
 html.gk-nav-hide-home #gk-nav a[data-key="home"], html.gk-nav-hide-news #gk-nav a[data-key="news"],
@@ -1535,11 +1558,12 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
   (document.head || root).appendChild(style);
   (document.head || root).appendChild(customStyle);
 
-  // Refonte du site (décembre 2026) : likes.css (listes, fiches, menus, commentaires…) et cadres_arrondis*.css
+  // Refonte du site (décembre 2026) : likes.css (listes, fiches, menus, commentaires…), cadres_arrondis*.css et
+  // dark.css (mode nuit du site, actif avec html.gk-dark : la même classe que notre thème sombre)
   // redessinent tout avec des centaines de !important par identifiant, qui passent devant notre thème.
   // Le script apportant son propre design, on les désactive. On garde les autres (pastilles de support,
   // diaporama « À la une », pastilles de note et de commentaires de css.css).
-  const SITE_REDESIGN_CSS = /\/css\/(?:css\.php\?f=likes\.css|likes\.css|cadres_arrondis[^/]*\.css)/i;
+  const SITE_REDESIGN_CSS = /\/css\/(?:css\.php\?f=(?:likes|dark)\.css|(?:likes|dark)\.css|cadres_arrondis[^/]*\.css)/i;
   const disableRedesignCss = (link) => {
     if (link.tagName === 'LINK' && SITE_REDESIGN_CSS.test(link.getAttribute('href') || '') && !link.dataset.gkOff) {
       link.dataset.gkOff = '1';
@@ -1723,7 +1747,7 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
       <div id="gk-update" role="status">
         <div class="gk-update-inner">
           <span class="gk-update-text"><strong></strong><span></span><small></small></span>
-          <a class="gk-btn" target="_blank" rel="noopener">Mettre à jour</a>
+          <a class="gkm-btn" target="_blank" rel="noopener">Mettre à jour</a>
           <a class="gk-update-notes" target="_blank" rel="noopener">Nouveautés</a>
           <button type="button" class="gk-update-close" title="Masquer jusqu'à la prochaine version">×</button>
         </div>
@@ -1731,7 +1755,7 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
     $('.gk-update-text strong', banner).textContent = `Gamekyo Modern ${cache.version}`;
     $('.gk-update-text span', banner).textContent = ` est disponible${subtitle ? ` : ${subtitle}` : ''}`;
     $('.gk-update-text small', banner).textContent = `(vous avez la ${current})`;
-    $('a.gk-btn', banner).href = cache.file;
+    $('a.gkm-btn', banner).href = cache.file;
     $('.gk-update-notes', banner).href = cache.notes;
     $('.gk-update-close', banner).addEventListener('click', () => {
       cache.dismissed = cache.version;
@@ -1766,14 +1790,14 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
           <div class="gk-settings-body">
             <section>
               <h3>Apparence</h3>
-              <div class="gk-field"><span class="gk-label">Thème</span>
+              <div class="gk-field"><span class="gkm-label">Thème</span>
                 ${seg('theme', themeValue, [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']])}
                 <p class="gk-hint">Vous utilisez Dark Reader ? Choisissez « Clair » et laissez-le gérer le sombre. En « Sombre », le script met Dark Reader en pause sur Gamekyo pour éviter un double assombrissement.</p>
               </div>
-              <div class="gk-field"><span class="gk-label">Logo</span>
+              <div class="gk-field"><span class="gkm-label">Logo</span>
                 ${seg('logo', settings.logo, [['classic', 'Classique'], ['minimal', 'Minimal'], ['original', "D'origine"]])}
               </div>
-              <div class="gk-field"><span class="gk-label">Taille du texte des articles</span>
+              <div class="gk-field"><span class="gkm-label">Taille du texte des articles</span>
                 ${seg('textSize', settings.textSize, [['m', 'Normale'], ['l', 'Grande'], ['xl', 'Très grande']])}
               </div>
             </section>
@@ -1782,11 +1806,11 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
               ${toggle('hideLeft', 'Masquer la colonne de gauche', settings.hideLeft, 'Blogs, news liées, profil…')}
               ${toggle('hideRight', 'Masquer la colonne de droite', settings.hideRight, 'News populaires, avis, fiche du jeu, pubs…')}
               ${toggle('hideSlider', "Masquer le diaporama de l'accueil", settings.hideSlider, 'Les news commencent directement en haut de page')}
-              <div class="gk-field"><span class="gk-label">Affichage des listes de l'accueil</span>
+              <div class="gk-field"><span class="gkm-label">Affichage des listes de l'accueil</span>
                 ${seg('listView', settings.listView, [['full', 'Complète'], ['medium', 'Moyenne'], ['compact', 'Condensée']])}
                 <p class="gk-hint">Complète : grandes images et résumé. Moyenne : petites vignettes, résumé court. Condensée : titres seuls, pour tout voir d'un coup d'œil.</p>
               </div>
-              <div class="gk-field"><span class="gk-label">Rubriques du menu</span>
+              <div class="gk-field"><span class="gkm-label">Rubriques du menu</span>
                 <div class="gk-checks">
                   ${NAV_KEYS.filter((k) => navLabels[k]).map((k) => `<label><input type="checkbox" data-nav="${k}" ${settings.hiddenNav.includes(k) ? '' : 'checked'}> ${navLabels[k]}</label>`).join('')}
                 </div>
@@ -1795,15 +1819,15 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
             <section>
               <h3>Avancé</h3>
               ${toggle('updateAlert', 'Prévenir des nouvelles versions', settings.updateAlert, 'Un bandeau en haut de page propose la mise à jour en un clic')}
-              <div class="gk-field"><span class="gk-label">CSS personnalisé</span>
+              <div class="gk-field"><span class="gkm-label">CSS personnalisé</span>
                 <textarea data-name="customCss" spellcheck="false" placeholder="/* Vos propres règles, appliquées en dernier. Exemple : */\n#gk-topbar { background: #6da2d5; }"></textarea>
                 <p class="gk-hint">Appliqué en direct et conservé dans ce navigateur.</p>
               </div>
             </section>
           </div>
           <div class="gk-settings-foot">
-            <button type="button" class="gk-btn-ghost" data-action="reset">Réinitialiser</button>
-            <button type="button" class="gk-btn" data-action="close">Terminé</button>
+            <button type="button" class="gkm-btn-ghost" data-action="reset">Réinitialiser</button>
+            <button type="button" class="gkm-btn" data-action="close">Terminé</button>
           </div>
         </div>
       </div>`);
@@ -2243,8 +2267,8 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
       <form class="gk-cedit" novalidate>
         <textarea name="gk-cedit" rows="4"></textarea>
         <div class="gk-cedit-actions">
-          <button type="submit" class="gk-btn">Enregistrer</button>
-          <button type="button" class="gk-btn-ghost" data-action="cancel">Annuler</button>
+          <button type="submit" class="gkm-btn">Enregistrer</button>
+          <button type="button" class="gkm-btn-ghost" data-action="cancel">Annuler</button>
           <span class="gk-edit-status"></span>
         </div>
       </form>`);
@@ -2736,8 +2760,8 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
           <div class="gk-field-hint">Une seule source par article. Pour en citer d'autres, ajoutez leurs liens dans le texte.</div></div>
         <div class="gk-edit-tags"><span class="gk-field-label">Tags</span><div class="gk-field-hint">Entrée ou virgule pour ajouter un tag.</div></div>
         <div class="gk-edit-actions">
-          <button type="submit" class="gk-btn">Enregistrer</button>
-          <button type="button" class="gk-btn-ghost" data-action="cancel">Annuler</button>
+          <button type="submit" class="gkm-btn">Enregistrer</button>
+          <button type="button" class="gkm-btn-ghost" data-action="cancel">Annuler</button>
           <span class="gk-edit-status"></span>
         </div>
       </form>`);

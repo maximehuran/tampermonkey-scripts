@@ -52,7 +52,7 @@ for (const logged of COOKIE ? [false, true] : [false]) {
         .filter((el) => el.getBoundingClientRect().height > 0 && lum(bgOf(el)) > 0.5).length;
       const main = document.getElementById('main-container');
       const strayCols = [...document.querySelectorAll('[id^="column-"]')].filter((c) => c.parentElement !== main).map((c) => c.id);
-      const redesign = [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => /likes\.css|cadres_arrondis/.test(l.href) && !l.disabled && l.media !== 'not all').map((l) => l.href.split('/').pop());
+      const redesign = [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => /likes\.css|dark\.css|cadres_arrondis/.test(l.href) && !l.disabled && l.media !== 'not all').map((l) => l.href.split('/').pop());
       const siteNav = document.querySelector('.gkn, #gk-site-nav');
       return {
         gk: document.documentElement.classList.contains('gk'),
@@ -62,6 +62,9 @@ for (const logged of COOKIE ? [false, true] : [false]) {
         redesign, strayCols, low, light, checked: texts.length,
         notifs: [...document.querySelectorAll('#notification-list .notification')].filter((n) => n.offsetParent).map((n) => (n.querySelector('.gk-notif-body .gk-notif-title')?.textContent.trim().length || 0) > 5),
         account: !!document.querySelector('#gk-user-panel #account, #gk-account #sub-menu-lign'),
+        // Commentaires : fond du thème (pas de bloc coloré imposé par le site)
+        commentBg: [...document.querySelectorAll('.comment-list .comment-information')].filter((e) => e.offsetParent).slice(0, 5)
+          .map((e) => getComputedStyle(e).backgroundColor).filter((c) => !/rgba\(0, 0, 0, 0\)|transparent/.test(c)),
       };
     });
     console.log(`-- ${label}`);
@@ -74,9 +77,23 @@ for (const logged of COOKIE ? [false, true] : [false]) {
     check(`texte lisible (${r.checked} éléments)`, !r.low.length, r.low.slice(0, 3).map(([c, t]) => `${c.toFixed(1)}:1 « ${t} »`).join(' | '));
     check('pas de bloc clair en thème sombre', r.light === 0, `${r.light} bloc(s)`);
     check('menu compte construit', r.account);
+    check('commentaires sans fond imposé', !r.commentBg.length, r.commentBg.slice(0, 2).join(', '));
     if (r.notifs.length) check('notifications reconnues', r.notifs.every(Boolean), `${r.notifs.filter(Boolean).length}/${r.notifs.length}`);
     await page.close();
   }
+  await ctx.close();
+}
+// Mode nuit du site activé (localStorage gk-dark=1) mais thème Clair dans le script : le script doit rester clair
+{
+  console.log('\n=== mode nuit du site + thème Clair du script');
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  await ctx.addInitScript(`localStorage.setItem('gk-dark', '1'); localStorage.setItem('gk-modern-theme', 'light'); window.GM_info = { script: { version: 'test' } };
+    if (window.top === window) { (() => { const run = () => { ${js} }; if (document.documentElement) run(); else new MutationObserver((m, o) => { if (document.documentElement) { o.disconnect(); run(); } }).observe(document, { childList: true }); })(); }`);
+  const page = await ctx.newPage();
+  await page.goto(BASE + PAGES['article de blog'], { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.waitForTimeout(3000);
+  const cls = await page.evaluate(() => document.documentElement.className);
+  check('reste en thème clair', !/\bgk-dark\b/.test(cls), cls);
   await ctx.close();
 }
 await browser.close();

@@ -2,6 +2,19 @@
 
 Toutes les versions sont aussi publiées dans les [Releases](https://github.com/maximehuran/tampermonkey-scripts/releases).
 
+## 1.15.1 — Mode nuit du site et commentaires
+
+Nouvelle vague de modifications de Gamekyo : un mode nuit officiel (`dark.css`, bouton lune) et une fiche de jeu refaite.
+
+### Corrections
+- Commentaires affichés dans de gros blocs bleus en thème sombre : le mode nuit du site s'activait avec la même classe que le thème du script (`gk-dark`) et redessinait les commentaires, le formulaire, les listes… Sa feuille de style est désactivée quand le script est actif, les commentaires retrouvent leur affichage.
+- Le mode nuit du site (réglé dans son propre bouton) pouvait forcer le sombre alors que le script était réglé sur « Clair » : le réglage du script garde le dernier mot.
+- Fiche d'un jeu refaite par le site (carte avec jaquette, éditeur, boutons) : couleurs claires codées en dur, illisibles en sombre. Elle suit maintenant le thème.
+- Le site utilise désormais lui aussi les classes `gk-btn` et `gk-label` : celles du script sont renommées pour éviter que les deux styles se mélangent.
+
+### Développement
+- `tests/layout.test.mjs` vérifie aussi les commentaires (pas de fond imposé), la feuille `dark.css` et le cas « mode nuit du site + thème Clair du script ». Avec la 1.15.0, 15 contrôles échouent ; tous passent avec la 1.15.1.
+
 ## 1.15.0 — Compatibilité avec la refonte de Gamekyo (décembre 2026)
 
 Gamekyo a modernisé une partie de son site début décembre 2026. Plusieurs changements cassaient le script.
