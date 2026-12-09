@@ -1,0 +1,84 @@
+// Tests de mise en page de Gamekyo Modern sur le vrai site (Firefox, thème sombre, lecture seule).
+// Ils détectent les mises à jour du site qui cassent le script (ex. refonte de décembre 2026) :
+// barre du haut vide, feuilles de style du site qui reprennent la main, colonnes sorties de la grille,
+// texte illisible, notifications non reconnues.
+//
+//   GK_COOKIE='id_membre_cook=…; pass_membre_cook=…; PHPSESSID=…' node layout.test.mjs
+//
+// Sans GK_COOKIE, seuls les contrôles « visiteur » sont lancés. Ne jamais écrire le cookie dans le dépôt.
+import { firefox } from 'playwright';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const js = fs.readFileSync(process.env.GK_SCRIPT || path.join(here, '..', 'gamekyo-modern.user.js'), 'utf8');
+const COOKIE = process.env.GK_COOKIE;
+const BASE = 'https://www.gamekyo.com';
+const PAGES = {
+  accueil: '/',
+  'liste des news': '/newslist.html',
+  news: '/newsfr98372_jason-schreier-firaxis-serait-sur-un-nouveau-xcom-mais-fait-face-aux-licenciements.html',
+  'article de blog': '/blog_article488705.html',
+  tests: '/reviewlist.html',
+};
+
+let failures = 0;
+const check = (name, ok, detail = '') => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) failures++; };
+
+const browser = await firefox.launch();
+for (const logged of COOKIE ? [false, true] : [false]) {
+  console.log(`\n=== ${logged ? 'connecté' : 'visiteur'}`);
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  if (logged) await ctx.addCookies(COOKIE.split(/;\s*/).filter(Boolean).map((kv) => { const [name, ...v] = kv.split('='); return { name, value: v.join('='), domain: 'www.gamekyo.com', path: '/' }; }));
+  await ctx.addInitScript(`window.GM_info = { script: { version: 'test' } }; localStorage.setItem('gk-modern-theme', 'dark');
+    document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#didomi-host{display:none!important}'; document.head.appendChild(st); });
+    if (window.top === window) { (() => { const run = () => { ${js} }; if (document.documentElement) run(); else new MutationObserver((m, o) => { if (document.documentElement) { o.disconnect(); run(); } }).observe(document, { childList: true }); })(); }`);
+  // Lecture seule : aucune écriture ne part vers le site
+  await ctx.route(/gamekyo\.com\/.*(edit_in_place_action|edit_tags|delete_|vote_action|add_comment|add_article|confirm_request|sign_out|hide_notification)/, (r) => r.abort());
+
+  for (const [label, url] of Object.entries(PAGES)) {
+    const page = await ctx.newPage();
+    await page.goto(BASE + url, { waitUntil: 'domcontentloaded', timeout: 90000 });
+    await page.waitForTimeout(3500);
+    const r = await page.evaluate(() => {
+      const lum = (c) => { const m = c.match(/[\d.]+/g); if (!m) return 1; const [r, g, b] = m.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; const a = c.match(/[\d.]+/g); if (a && (a.length < 4 || +a[3] > 0.5)) return c; } return 'rgb(13,17,23)'; };
+      const contrast = (el) => { const a = lum(getComputedStyle(el).color), b = lum(bgOf(el)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+      const texts = [...document.querySelectorAll('#main-container .small-title a, #main-container .medium-title a, #main-container .element-title a, #main-container .big-title, #main-container .medium-text')]
+        .filter((el) => el.getBoundingClientRect().height > 0 && el.textContent.trim().length > 3).slice(0, 60);
+      const low = texts.map((el) => [contrast(el), el.textContent.trim().slice(0, 40)]).filter(([c]) => c < 4.5);
+      const light = [...document.querySelectorAll('#main-container .tip-container, #main-container .element-container, #main-container .article-container')]
+        .filter((el) => el.getBoundingClientRect().height > 0 && lum(bgOf(el)) > 0.5).length;
+      const main = document.getElementById('main-container');
+      const strayCols = [...document.querySelectorAll('[id^="column-"]')].filter((c) => c.parentElement !== main).map((c) => c.id);
+      const redesign = [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => /likes\.css|cadres_arrondis/.test(l.href) && !l.disabled && l.media !== 'not all').map((l) => l.href.split('/').pop());
+      const siteNav = document.querySelector('.gkn, #gk-site-nav');
+      return {
+        gk: document.documentElement.classList.contains('gk'),
+        navLinks: document.querySelectorAll('#gk-topbar #gk-nav a[data-key]').length,
+        dupIds: document.querySelectorAll('[id="gk-nav"]').length,
+        siteNavShown: siteNav ? siteNav.getBoundingClientRect().height > 0 : false,
+        redesign, strayCols, low, light, checked: texts.length,
+        notifs: [...document.querySelectorAll('#notification-list .notification')].filter((n) => n.offsetParent).map((n) => (n.querySelector('.gk-notif-body .gk-notif-title')?.textContent.trim().length || 0) > 5),
+        account: !!document.querySelector('#gk-user-panel #account, #gk-account #sub-menu-lign'),
+      };
+    });
+    console.log(`-- ${label}`);
+    check('script actif', r.gk);
+    check('barre du haut : 5 rubriques', r.navLinks === 5, `${r.navLinks} lien(s)`);
+    check('un seul #gk-nav', r.dupIds === 1, `${r.dupIds}`);
+    check('menu du site masqué', !r.siteNavShown);
+    check('feuilles de refonte du site désactivées', !r.redesign.length, r.redesign.join(', '));
+    check('colonnes dans la grille', !r.strayCols.length, r.strayCols.join(', '));
+    check(`texte lisible (${r.checked} éléments)`, !r.low.length, r.low.slice(0, 3).map(([c, t]) => `${c.toFixed(1)}:1 « ${t} »`).join(' | '));
+    check('pas de bloc clair en thème sombre', r.light === 0, `${r.light} bloc(s)`);
+    check('menu compte construit', r.account);
+    if (r.notifs.length) check('notifications reconnues', r.notifs.every(Boolean), `${r.notifs.filter(Boolean).length}/${r.notifs.length}`);
+    await page.close();
+  }
+  await ctx.close();
+}
+await browser.close();
+console.log(failures ? `\n${failures} échec(s)` : '\nTout est OK');
+process.exit(failures ? 1 : 0);

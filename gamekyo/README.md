@@ -77,14 +77,17 @@ Bouton ⚙︎ dans la barre du haut (dans le menu burger sur mobile). Tout s'app
 
 ## Tests (développement)
 
-`tests/comments.test.mjs` vérifie les commentaires sur le vrai site, dans Firefox, script injecté comme Tampermonkey : apparition animée d'un commentaire posté, auto-refresh des nouveaux commentaires, suppression d'un commentaire tout juste posté, ouverture du formulaire « Modifier ». Les réponses du serveur sont simulées : rien n'est écrit sur Gamekyo.
+Deux tests Playwright tournent sur le vrai site, dans Firefox, script injecté comme Tampermonkey, sans rien écrire sur Gamekyo :
+
+- `tests/layout.test.mjs` : mise en page, en visiteur et connecté, sur l'accueil, la liste des news, une news, un article de blog et les tests. Il vérifie que la barre du haut a ses rubriques, que le menu et les feuilles de refonte du site sont neutralisés, que les colonnes restent dans la grille, que le texte est lisible en sombre et que les notifications sont reconnues. C'est lui qui détecte une mise à jour du site qui casse le script.
+- `tests/comments.test.mjs` : commentaires (apparition animée, auto-refresh, suppression d'un commentaire tout juste posté, « Modifier »), réponses du serveur simulées.
 
 ```bash
 cd gamekyo/tests && npm install && npx playwright install firefox
 GK_COOKIE='id_membre_cook=…; pass_membre_cook=…; PHPSESSID=…' npm test
 ```
 
-À lancer avant chaque release. `GK_COOKIE` (session d'un membre connecté) ne doit jamais être écrit dans un fichier du dépôt.
+À lancer avant chaque release, et dès que Gamekyo change quelque chose. `GK_COOKIE` (session d'un membre connecté) ne doit jamais être écrit dans un fichier du dépôt.
 
 ## Limites connues
 

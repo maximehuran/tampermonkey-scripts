@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gamekyo Modern
 // @namespace    https://www.gamekyo.com/
-// @version      1.14.1
+// @version      1.15.0
 // @description  Refonte moderne de Gamekyo : design épuré, mode sombre, responsive, images HD, lecture confortable.
 // @match        https://www.gamekyo.com/*
 // @match        http://www.gamekyo.com/*
@@ -135,7 +135,10 @@ html.gk .yellow-border, html.gk .white-border { border-color: var(--border) !imp
 html.gk .bold { font-weight: 600; }
 
 /* ---------- Topbar ---------- */
-html.gk #header, html.gk body > #main-menu-lign, html.gk body > #sub-menu-lign { display: none !important; }
+html.gk #header, html.gk body > #main-menu-lign, html.gk body > #sub-menu-lign, html.gk body > #gk-site-nav, html.gk body > .gkn { display: none !important; }
+#gk-account .gkn-sep { display: none; }
+html.gk .profile-article-blogging-member-box { border-color: var(--border) !important; }
+#gk-account .gkn-badge, .gk-user-links .gkn-badge { display: none; }
 #gk-topbar {
   position: fixed; inset: 0 0 auto 0; z-index: 9000;
   height: var(--topbar-h);
@@ -256,7 +259,19 @@ html.gk-user-open #gk-user-panel { opacity: 1; visibility: visible; transform: n
   content: ""; position: absolute; inset: 0 auto 0 0; width: max(var(--gk-xp, 0%), 6px); border-radius: 999px;
   background: linear-gradient(90deg, #5aaef2, #8a6cf2);
 }
-#gk-user-panel #account-exp-black { display: none !important; }
+#gk-user-panel #account-exp-black, #gk-user-panel .gk-acc-fill { display: none !important; }
+#gk-user-panel .gk-acc-avatar { position: relative; display: block; }
+#gk-user-panel .gk-acc-level {
+  position: absolute; right: -4px; bottom: -2px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 999px;
+  display: grid; place-items: center; background: var(--accent); color: #fff; font: 800 11px/1 var(--font); border: 2px solid var(--surface);
+}
+#gk-user-panel .gk-acc-post { margin-left: 6px; font-size: 14px; color: var(--muted) !important; font-weight: 400; }
+#gk-user-panel #account-exp-text.gk-acc-stats { display: flex; flex-wrap: wrap; gap: 6px; }
+#gk-user-panel .gk-acc-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text-soft) !important; font-size: 12px; text-decoration: none;
+}
+#gk-user-panel .gk-acc-chip b { color: var(--text); }
 #gk-user-panel #account-exp-text { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
 #gk-user-panel #account-exp-text a { color: var(--accent) !important; }
 #gk-user-panel #account-post-text, #gk-user-panel #account-post-form, #gk-user-panel .account-link, #gk-user-panel #account-location { grid-column: 1 / -1; }
@@ -297,7 +312,12 @@ html.gk .notification {
   background: var(--surface) !important; border: 1px solid var(--border) !important; border-left: 4px solid var(--accent) !important;
   border-radius: var(--radius-sm); box-shadow: var(--shadow); font-size: 14px; color: var(--text); animation: gk-fade .25s ease-out;
 }
-html.gk .notification > img { display: none; }
+html.gk .notification > img, html.gk .notification > svg { display: none; }
+html.gk .notification .gkn-x {
+  flex: none; margin-left: auto; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  color: var(--muted) !important; font-size: 20px; line-height: 1; text-decoration: none;
+}
+html.gk .notification .gkn-x:hover { background: var(--surface-3); color: var(--text) !important; }
 html.gk .gk-notif-icon {
   flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
   background: var(--accent-soft); color: var(--accent);
@@ -440,6 +460,9 @@ html.gk .medium-title a { color: var(--text) !important; }
 html.gk .medium-title a:hover { color: var(--accent) !important; }
 html.gk .medium-title img, html.gk .element-title img, html.gk .small-title img, html.gk .big-title > img { height: 11px !important; width: auto !important; vertical-align: 1px; border-radius: 2px; margin-right: 2px; }
 html.gk .big-title > img { height: 14px !important; vertical-align: 5px; }
+/* Pastilles de support du site (décembre 2026), à la place des images Icon_*.gif */
+html.gk span.gk-sup { min-width: 0; height: 16px !important; padding: 0 6px !important; border-radius: 4px; font-size: 9.5px !important; letter-spacing: .4px; vertical-align: 1px; box-shadow: none; }
+html.gk .big-title > span.gk-sup { height: 20px !important; font-size: 11px !important; padding: 0 8px !important; vertical-align: 6px; margin-right: 4px !important; }
 html.gk .tip-container .medium-text { font-size: 14px; color: var(--muted); line-height: 1.5; margin-top: 6px; text-align: left; }
 
 /* ---------- Diaporama ---------- */
@@ -449,6 +472,8 @@ html.gk #container {
   background: var(--surface-3);
 }
 html.gk #column-1 > .box-frame-external:has(#container) { background: var(--surface) !important; border: 1px solid var(--border) !important; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+/* Accueil (décembre 2026) : la liste des news n'est plus dans le cadre du diaporama */
+html.gk #column-1 > #news-frame.box-container-external { background: var(--surface) !important; border: 1px solid var(--border) !important; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
 html.gk #column-1 > .box-frame-external:has(#container) > br { display: none; }
 html.gk #column-1 > .box-frame-external:has(#container) #container { border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--border); }
 html.gk #container ul { height: 100% !important; position: relative; }
@@ -507,7 +532,30 @@ html.gk .comments-popular {
   font-size: 12.5px !important; font-weight: 700; display: flex; align-items: center; gap: 5px;
 }
 html.gk .comments-popular::before { content: "💬"; font-size: 11px; }
+/* Pastilles « chaudes » du site (décembre 2026) : on garde leur dégradé et leur flamme */
+html.gk .comments-popular:has(.heat-flame)::before { content: none; }
+html.gk .comments-popular.heat-2, html.gk .comments-popular.heat-3 { background: linear-gradient(180deg, #FFB347 0%, #FF6A1A 100%) !important; }
+html.gk .comments-popular.heat-3 { background: linear-gradient(180deg, #FF7A1A 0%, #D7261E 100%) !important; }
+html.gk .comments-popular .heat-flame { width: 10px; height: 12px; }
 html.gk .tip-container-new .score { position: absolute; top: 10px; right: 10px; margin: 0 !important; float: none !important; }
+
+/* Diaporama « À la une » (refonte du site, décembre 2026) */
+html.gk #column-1 > .box-frame-external:has(> .gkh) { background: none !important; border: 0 !important; box-shadow: none !important; overflow: visible; }
+html.gk .gkh { font-family: var(--font); margin-bottom: 22px; }
+html.gk .gkh-stage { height: auto; aspect-ratio: 16 / 7; border-radius: var(--radius); box-shadow: var(--shadow); }
+html.gk .gkh-title { font-size: 26px; letter-spacing: -.02em; }
+html.gk .gkh-tab { background: var(--surface); border: 1px solid var(--border); box-shadow: none; }
+html.gk .gkh-tab.on { box-shadow: 0 0 0 2px var(--accent); }
+html.gk .gkh-tab-t { color: var(--text-soft); }
+html.gk .gkh-bar { background: var(--accent); }
+@media (max-width: 560px) {
+  html.gk .gkh-stage { aspect-ratio: 16 / 10; }
+  html.gk .gkh-title { font-size: 19px; }
+  html.gk .gkh-cap { right: 14px; }
+  html.gk .gkh-tab-t { display: none; }
+  html.gk .gkh-tab-img { height: 38px; }
+  html.gk .gkh-rail { gap: 5px; }
+}
 
 /* ---------- Badges de note ---------- */
 html.gk .score, html.gk .average-score, html.gk .opinion-average-score {
@@ -1438,7 +1486,8 @@ html.gk.gk-hide-left.gk-hide-right #main-container > #column-1 { width: 100% !im
 }
 
 /* ---------- Densité des listes de l'accueil ---------- */
-html.gk-hide-slider #column-1 #container, html.gk-hide-slider #column-1 #container + br { display: none !important; }
+html.gk-hide-slider #column-1 #container, html.gk-hide-slider #column-1 #container + br,
+html.gk-hide-slider #column-1 > .box-frame-external:has(> .gkh) { display: none !important; }
 /* Moyenne */
 html[data-gk-list="medium"] #column-1 #news-frame .tip-container { padding: 12px 16px; gap: 14px; }
 html[data-gk-list="medium"] #column-1 #news-frame .article-thumb img { width: 150px !important; height: 84px !important; }
@@ -1485,6 +1534,22 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
   style.textContent = CSS;
   (document.head || root).appendChild(style);
   (document.head || root).appendChild(customStyle);
+
+  // Refonte du site (décembre 2026) : likes.css (listes, fiches, menus, commentaires…) et cadres_arrondis*.css
+  // redessinent tout avec des centaines de !important par identifiant, qui passent devant notre thème.
+  // Le script apportant son propre design, on les désactive. On garde les autres (pastilles de support,
+  // diaporama « À la une », pastilles de note et de commentaires de css.css).
+  const SITE_REDESIGN_CSS = /\/css\/(?:css\.php\?f=likes\.css|likes\.css|cadres_arrondis[^/]*\.css)/i;
+  const disableRedesignCss = (link) => {
+    if (link.tagName === 'LINK' && SITE_REDESIGN_CSS.test(link.getAttribute('href') || '') && !link.dataset.gkOff) {
+      link.dataset.gkOff = '1';
+      link.media = 'not all';
+      link.disabled = true;
+    }
+  };
+  new MutationObserver((muts) => muts.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) disableRedesignCss(n); })))
+    .observe(root, { childList: true, subtree: true });
+  document.querySelectorAll('link[rel="stylesheet"]').forEach(disableRedesignCss);
 
   // Le site n'a pas de meta viewport : indispensable pour le rendu mobile
   const viewport = document.createElement('meta');
@@ -1572,7 +1637,9 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
       </header>`);
 
     const nav = $('#gk-nav', bar);
-    $$('#main-menu-lign a').forEach((a) => {
+    const siteLogo = $('#header-logo img');
+    if (siteLogo) $('.gk-logo-img', bar).src = siteLogo.getAttribute('src');
+    $$('#main-menu-lign a, #gk-site-nav .gkn-main a').forEach((a) => {
       const key = navKey(a.getAttribute('href') || '');
       const link = h(`<a href="${a.getAttribute('href')}" data-key="${key}">${ICONS[key] || ''}<span></span></a>`);
       $('span', link).textContent = a.textContent.trim();
@@ -1581,7 +1648,12 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
     });
 
     // On déplace (sans cloner) le menu compte pour conserver les éventuelles mises à jour dynamiques
-    const sub = $('#sub-menu-lign');
+    // Sous-menu : ancien #sub-menu-lign, ou .gkn-sub du menu de décembre 2026 (renommé pour garder nos styles)
+    let sub = $('#sub-menu-lign');
+    if (!sub) {
+      sub = $('#gk-site-nav .gkn-sub');
+      if (sub) { sub.id = 'sub-menu-lign'; $$('.gkn-sep', sub).forEach((x) => x.remove()); }
+    }
     const account = $('#account');
     if (account) {
       buildUserMenu(bar, account, sub);
@@ -1827,16 +1899,23 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
     // Carte du compte d'origine (avatar, XP, statut) : déplacée telle quelle pour garder ses formulaires
     panel.prepend(account);
     const black = $('#account-exp-black', account);
+    const fill = $('.gk-acc-fill', account); // en-tête de décembre 2026 : jauge remplie directement
     if (black) {
       const empty = parseFloat(black.style.width) || 0;
       $('#account-exp', account)?.style.setProperty('--gk-xp', Math.max(0, 100 - empty) + '%');
+    } else if (fill) {
+      $('#account-exp', account)?.style.setProperty('--gk-xp', (parseFloat(fill.style.width) || 0) + '%');
     }
 
     const links = $('.gk-user-links', panel);
     if (sub) {
       $$('a', sub).forEach((a) => {
         const href = a.getAttribute('href') || '';
-        a.innerHTML = `${userLinkIcon(href)}<span>${a.textContent.trim()}</span>`;
+        $$('.gkn-badge, svg', a).forEach((x) => x.remove());
+        const label = document.createElement('span');
+        label.textContent = a.textContent.trim();
+        a.innerHTML = userLinkIcon(href);
+        a.appendChild(label);
         if (/sign_out/.test(href)) a.classList.add('gk-logout');
         if (href === path) a.classList.add('gk-active');
         links.appendChild(a);
@@ -1951,8 +2030,9 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
   function enhanceNotifications(ctx) {
     $$('.notification:not([data-gk])', ctx).forEach((n) => {
       n.dataset.gk = '1';
-      const members = $$(':scope > a.member', n);
-      const title = $$(':scope > a', n).find((a) => !a.classList.contains('member'));
+      const holder = $(':scope > .gkn-notif-t', n) || n; // format de décembre 2026 : texte dans un span
+      const members = $$(':scope > a.member', holder);
+      const title = $$(':scope > a', holder).find((a) => !a.classList.contains('member') && !a.classList.contains('gkn-x'));
       if (!title) return;
       const icon = h(`<span class="gk-notif-icon">${ICONS.mail}</span>`);
       const body = h('<div class="gk-notif-body"></div>');
@@ -1964,7 +2044,8 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
         members.forEach((m) => list.appendChild(m));
         body.appendChild(list);
       }
-      // Retire les séparateurs texte restants (« : », « , »)
+      // Retire les séparateurs texte restants (« : », « , ») et l'ancien conteneur
+      if (holder !== n) holder.remove();
       Array.from(n.childNodes).forEach((c) => { if (c.nodeType === 3) c.remove(); });
       n.prepend(icon, body);
     });
@@ -1977,7 +2058,7 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
   };
   // La croix du site masque la notification en différé : on remet le badge à jour ensuite
   document.addEventListener('click', (e) => {
-    if (e.target.closest('.notification-cross')) setTimeout(updateNotifBadge, 800);
+    if (e.target.closest('.notification-cross, .gkn-x')) setTimeout(updateNotifBadge, 800);
   });
 
   // Smileys et @mentions dans un texte déjà rendu (messages privés)
@@ -2940,6 +3021,10 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
   /* Initialisation                                                     */
   /* ------------------------------------------------------------------ */
   function init() {
+    $$('link[rel="stylesheet"]').forEach(disableRedesignCss);
+    // Menu du site (décembre 2026) : il porte l'identifiant « gk-nav » de notre barre. On le renomme et on le
+    // masque ; ses liens servent à construire notre barre, comme l'ancien #main-menu-lign.
+    $$('#gk-nav.gkn, div.gkn').forEach((n) => { n.id = 'gk-site-nav'; });
     // Notre feuille passe après celles du site dans la cascade
     document.head.appendChild(style);
     document.head.appendChild(customStyle); // le CSS personnalisé passe en dernier
@@ -2953,6 +3038,8 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
     // Certaines pages (recherche…) oublient de fermer un bloc : le pied de page finit dans la grille
     const main = $('#main-container');
     const footer = $('#footer');
+    // Accueil (décembre 2026) : un bloc fermé trop tôt sort la colonne de droite de la grille
+    if (main) $$('body > [id^="column-"]').forEach((col) => main.appendChild(col));
     if (main && footer && main.contains(footer)) {
       const footerText = $('.footer-text');
       main.after(footer);

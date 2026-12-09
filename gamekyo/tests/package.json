@@ -2,6 +2,12 @@
   "name": "gamekyo-modern-tests",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node comments.test.mjs" },
-  "devDependencies": { "playwright": "1.56.0" }
+  "scripts": {
+    "test": "node layout.test.mjs && node comments.test.mjs",
+    "test:layout": "node layout.test.mjs",
+    "test:comments": "node comments.test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.56.0"
+  }
 }

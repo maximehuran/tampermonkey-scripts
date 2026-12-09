@@ -2,6 +2,28 @@
 
 Toutes les versions sont aussi publiées dans les [Releases](https://github.com/maximehuran/tampermonkey-scripts/releases).
 
+## 1.15.0 — Compatibilité avec la refonte de Gamekyo (décembre 2026)
+
+Gamekyo a modernisé une partie de son site début décembre 2026. Plusieurs changements cassaient le script.
+
+### Corrections
+- Barre du haut vide et menu du site affiché en dessous : le nouveau menu de Gamekyo porte le même identifiant que celui du script (`gk-nav`). Il est maintenant renommé et masqué, et ses liens (rubriques, liens du compte) alimentent la barre du haut comme avant.
+- Listes illisibles en mode sombre (une ligne sur deux sur fond blanc, titres sombres sur fond sombre), texte des articles presque invisible, notifications en couleurs claires : les nouvelles feuilles de style du site (`likes.css`, `cadres_arrondis`), qui redessinent tout avec des centaines de `!important`, sont désactivées quand le script est actif. Le thème du script reprend la main.
+- Accueil : la colonne de droite (News populaires, Tests) se retrouvait tout en bas de la page, à cause d'un bloc HTML fermé trop tôt par le site. Elle est remise dans la grille.
+- Accueil : la liste des news, sortie du cadre du diaporama, retrouve son style de carte.
+- Notifications : le nouveau format du site est reconnu (titre, membres en pastilles, croix de fermeture).
+- Menu du compte : nouvelle jauge d'XP, pastille de niveau et pastilles XP / niveau / classement prises en charge.
+- Logo « D'origine » : reprend le nouveau logo du site.
+- Profil : séparateurs clairs du bloc « Blog » adaptés au thème sombre.
+
+### Adaptations
+- Nouveau diaporama « À la une » du site : couleurs du thème, plus grand, version mobile allégée ; le réglage « Masquer le diaporama » s'y applique.
+- Nouvelles pastilles de plateforme (MULTI, NS, PS5…) à la place des icônes : tailles harmonisées avec le script.
+- Pastilles de commentaires « chaudes » (flamme) et pastilles de note du site conservées.
+
+### Développement
+- Nouveau test `tests/layout.test.mjs`, qui détecte ce type de casse : il échoue sur 69 contrôles avec la 1.14.1, et tous passent avec la 1.15.0.
+
 ## 1.14.1 — Commentaires animés et auto-refresh
 
 ### Corrections
