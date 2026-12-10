@@ -83,6 +83,62 @@ for (const logged of COOKIE ? [false, true] : [false]) {
   }
   await ctx.close();
 }
+// Téléphone (décembre 2026) : le site sert sa version mobile aux navigateurs « Mobile »
+{
+  console.log('\n=== téléphone (Firefox Android)');
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 900 }, userAgent: 'Mozilla/5.0 (Android 15; Mobile; rv:159.0) Gecko/159.0 Firefox/159.0' });
+  if (COOKIE) await ctx.addCookies(COOKIE.split(/;\s*/).filter(Boolean).map((kv) => { const [name, ...v] = kv.split('='); return { name, value: v.join('='), domain: 'www.gamekyo.com', path: '/' }; }));
+  await ctx.addInitScript(`window.GM_info = { script: { version: 'test' } }; localStorage.setItem('gk-modern-theme', 'dark');
+    if (window.top === window) { (() => { const run = () => { ${js} }; if (document.documentElement) run(); else new MutationObserver((m, o) => { if (document.documentElement) { o.disconnect(); run(); } }).observe(document, { childList: true }); })(); }`);
+  await ctx.route(/gamekyo\.com\/.*(edit_in_place_action|edit_tags|delete_|vote_action|add_comment|add_article|confirm_request|sign_out|hide_notification)/, (r) => r.abort());
+  for (const [label, url] of [['news', PAGES.news], ['liste des news', PAGES['liste des news']], ['article de blog', PAGES['article de blog']]]) {
+    const page = await ctx.newPage();
+    // La redirection vers ?version=standard interrompt le premier chargement
+    await page.goto(BASE + url, { waitUntil: 'domcontentloaded', timeout: 90000 }).catch((e) => { if (!/ABORTED/.test(e.message)) throw e; });
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(3500);
+    const r = await page.evaluate(() => ({
+      search: location.search, mobileSite: document.documentElement.classList.contains('gk-mobile-site'),
+      navLinks: document.querySelectorAll('#gk-topbar #gk-nav a[data-key]').length,
+      siteMenu: [...document.querySelectorAll('body > #main-menu, #gktop-menu, #header')].some((e) => e.getBoundingClientRect().height > 0),
+      cols: !!document.querySelector('#main-container > [id^="column-"] .article-container, #main-container > [id^="column-"] #element-list'),
+      hero: !!document.querySelector('.gk-title-hero'), user: !!document.querySelector('#gk-user-btn'),
+    }));
+    console.log(`-- ${label}`);
+    check('barre du haut : 5 rubriques', r.navLinks === 5, `${r.navLinks}`);
+    check('en-tête et menu mobiles du site masqués', !r.siteMenu);
+    check('contenu dans la grille du script', r.cols);
+    if (COOKIE) check('menu compte construit', r.user);
+    if (label === 'article de blog') check('blog : version mobile réorganisée', r.mobileSite);
+    else check('version complète (?version=standard)', /version=standard/.test(r.search) && !r.mobileSite, r.search);
+    if (label === 'news') check('bandeau en fond du titre', r.hero);
+    await page.close();
+  }
+  await ctx.close();
+}
+
+// Ordinateur connecté : blog sur une seule colonne, formulaire « Modifier » (titre non modifiable)
+if (COOKIE) {
+  console.log('\n=== blog connecté sur ordinateur');
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  await ctx.addCookies(COOKIE.split(/;\s*/).filter(Boolean).map((kv) => { const [name, ...v] = kv.split('='); return { name, value: v.join('='), domain: 'www.gamekyo.com', path: '/' }; }));
+  await ctx.addInitScript(`window.GM_info = { script: { version: 'test' } };
+    document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#didomi-host{display:none!important}'; document.head.appendChild(st); });
+    if (window.top === window) { (() => { const run = () => { ${js} }; if (document.documentElement) run(); else new MutationObserver((m, o) => { if (document.documentElement) { o.disconnect(); run(); } }).observe(document, { childList: true }); })(); }`);
+  await ctx.route(/gamekyo\.com\/.*(edit_in_place_action|edit_tags|delete_|vote_action|add_comment|add_article|confirm_request|sign_out)/, (r) => r.abort());
+  const page = await ctx.newPage();
+  await page.goto(BASE + PAGES['article de blog'], { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.waitForTimeout(3500);
+  const owner = await page.locator('.gk-owner-bar button[data-mode="edit"]').count();
+  check('barre « C\'est votre article »', owner === 1);
+  if (owner) {
+    await page.click('.gk-owner-bar button[data-mode="edit"]');
+    await page.waitForFunction(() => { const t = document.querySelector('.gk-edit-panel textarea'); return t && !t.disabled && t.value.length > 20; }, null, { timeout: 15000 }).catch(() => {});
+    check('formulaire « Modifier » ouvert avec le texte', await page.evaluate(() => { const t = document.querySelector('.gk-edit-panel textarea'); return !!t && t.value.length > 20 && document.querySelector('.gk-edit-panel').getBoundingClientRect().height > 0; }));
+  }
+  await ctx.close();
+}
+
 // Mode nuit du site activé (localStorage gk-dark=1) mais thème Clair dans le script : le script doit rester clair
 {
   console.log('\n=== mode nuit du site + thème Clair du script');

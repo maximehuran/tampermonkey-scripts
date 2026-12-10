@@ -68,6 +68,7 @@ Bouton ⚙︎ dans la barre du haut (dans le menu burger sur mobile). Tout s'app
 | Taille du texte des articles | Normale, Grande, Très grande |
 | Colonne de gauche / de droite | Affichée ou masquée, sur tout le site |
 | Diaporama de l'accueil | Affiché ou masqué |
+| Sur téléphone | Version complète (fiche du jeu, news populaires, notifications…, par défaut) ou version mobile du site. Les blogs restent toujours en version mobile, que le script remet en forme |
 | Affichage des listes de l'accueil | Complète, Moyenne, Condensée |
 | Rubriques du menu | Accueil, News, Blogs, Vidéos, Tests : chacune peut être masquée |
 | Prévenir des nouvelles versions | Bandeau en haut de page quand une mise à jour est disponible (activé par défaut) |
@@ -79,7 +80,7 @@ Bouton ⚙︎ dans la barre du haut (dans le menu burger sur mobile). Tout s'app
 
 Deux tests Playwright tournent sur le vrai site, dans Firefox, script injecté comme Tampermonkey, sans rien écrire sur Gamekyo :
 
-- `tests/layout.test.mjs` : mise en page, en visiteur et connecté, sur l'accueil, la liste des news, une news, un article de blog et les tests. Il vérifie que la barre du haut a ses rubriques, que le menu et les feuilles de refonte du site sont neutralisés, que les colonnes restent dans la grille, que le texte est lisible en sombre et que les notifications sont reconnues. C'est lui qui détecte une mise à jour du site qui casse le script.
+- `tests/layout.test.mjs` : mise en page, en visiteur, connecté et sur téléphone (identifiant de navigateur mobile), sur l'accueil, la liste des news, une news, un article de blog et les tests. Il vérifie que la barre du haut a ses rubriques, que le menu et les feuilles de refonte du site sont neutralisés, que les colonnes restent dans la grille, que le texte est lisible en sombre et que les notifications sont reconnues. C'est lui qui détecte une mise à jour du site qui casse le script.
 - `tests/comments.test.mjs` : commentaires (apparition animée, auto-refresh, suppression d'un commentaire tout juste posté, « Modifier »), réponses du serveur simulées.
 
 ```bash

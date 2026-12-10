@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gamekyo Modern
 // @namespace    https://www.gamekyo.com/
-// @version      1.15.1
+// @version      1.16.0
 // @description  Refonte moderne de Gamekyo : design épuré, mode sombre, responsive, images HD, lecture confortable.
 // @match        https://www.gamekyo.com/*
 // @match        http://www.gamekyo.com/*
@@ -48,10 +48,38 @@
   /* ------------------------------------------------------------------ */
   const SETTINGS_KEY = 'gk-modern-settings';
   const NAV_KEYS = ['home', 'news', 'blog', 'video', 'review'];
-  const DEFAULTS = { logo: 'classic', hideLeft: false, hideRight: false, hideSlider: false, listView: 'full', hiddenNav: [], textSize: 'm', customCss: '', updateAlert: true };
+  const DEFAULTS = { logo: 'classic', hideLeft: false, hideRight: false, hideSlider: false, listView: 'full', hiddenNav: [], textSize: 'm', customCss: '', updateAlert: true, mobileSite: 'full' };
   let settings;
   try { settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; } catch { settings = { ...DEFAULTS }; }
   const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+
+  /* ------------------------------------------------------------------ */
+  /* Version mobile du site (décembre 2026)                             */
+  /* ------------------------------------------------------------------ */
+  // Sur un navigateur « Mobile », Gamekyo sert sa version iPhone (#main-frame, sans colonnes ni menu) à
+  // l'accueil, aux listes et aux pages news / vidéos / tests. Le paramètre officiel « ?version=standard »
+  // (lien « version standard » du site) donne la version complète, mais pour une seule page : on l'ajoute
+  // donc aux liens au moment du clic, et on redirige si on arrive sans. Les blogs l'ignorent : ils restent en
+  // version mobile, que le script réorganise (voir adaptMobileSite).
+  const IS_MOBILE_UA = /Mobi|iPhone|iPod|iPad/i.test(navigator.userAgent);
+  const STANDARD_OK = /^\/(?:|index\.html|(?:news|video|blog|review|preview|feature|tip|webnews)list\.html|(?:news|video|preview|feature|tip|webnews)[a-z]*\d+_[^/]*\.html|review\d+\.html)$/;
+  const wantStandard = () => IS_MOBILE_UA && settings.mobileSite !== 'site';
+  const toStandard = (url) => { url.searchParams.set('version', 'standard'); return url; };
+  if (wantStandard() && window.top === window && STANDARD_OK.test(location.pathname)
+      && new URLSearchParams(location.search).get('version') !== 'standard') {
+    location.replace(toStandard(new URL(location.href)).href);
+    return;
+  }
+  const standardizeLink = (e) => {
+    if (!wantStandard() || !e.target.closest) return;
+    const a = e.target.closest('a[href]');
+    if (!a) return;
+    let url;
+    try { url = new URL(a.href, location.href); } catch { return; }
+    if (url.origin !== location.origin || !STANDARD_OK.test(url.pathname) || url.searchParams.get('version')) return;
+    a.href = toStandard(url).href;
+  };
+  ['pointerdown', 'click', 'auxclick'].forEach((t) => document.addEventListener(t, standardizeLink, true));
 
   const customStyle = document.createElement('style');
   customStyle.id = 'gk-custom-css';
@@ -142,6 +170,13 @@ html.gk .bold { font-weight: 600; }
 /* ---------- Topbar ---------- */
 html.gk #header, html.gk body > #main-menu-lign, html.gk body > #sub-menu-lign, html.gk body > #gk-site-nav, html.gk body > .gkn { display: none !important; }
 #gk-account .gkn-sep { display: none; }
+/* Version mobile du site : en-tête et menu remplacés par notre barre, une seule colonne */
+html.gk body > #main-menu, html.gk #gktop-menu { display: none !important; }
+html.gk.gk-mobile-site #main-frame { width: auto !important; margin: 0 !important; padding: 0 !important; background: none !important; }
+html.gk.gk-single-col #main-container { grid-template-columns: minmax(0, 1fr) !important; max-width: 1020px; }
+html.gk.gk-single-col #main-container > div { grid-column: 1 !important; grid-row: auto !important; width: 100% !important; }
+html.gk.gk-single-col #main-container > #column-0:not(:has(> *:not(script))) { display: none !important; }
+html.gk.gk-mobile-site #footer .footer-link { display: inline-block; margin: 0 8px 8px; }
 html.gk .profile-article-blogging-member-box { border-color: var(--border) !important; }
 #gk-account .gkn-badge, .gk-user-links .gkn-badge { display: none; }
 #gk-topbar {
@@ -1563,7 +1598,7 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
   // redessinent tout avec des centaines de !important par identifiant, qui passent devant notre thème.
   // Le script apportant son propre design, on les désactive. On garde les autres (pastilles de support,
   // diaporama « À la une », pastilles de note et de commentaires de css.css).
-  const SITE_REDESIGN_CSS = /\/css\/(?:css\.php\?f=(?:likes|dark)\.css|(?:likes|dark)\.css|cadres_arrondis[^/]*\.css)/i;
+  const SITE_REDESIGN_CSS = /\/css\/(?:css\.php\?f=(?:likes|dark|css_iphone|dark_iphone)\.css|(?:likes|dark|css_iphone|dark_iphone)\.css|cadres_arrondis[^/]*\.css)/i;
   const disableRedesignCss = (link) => {
     if (link.tagName === 'LINK' && SITE_REDESIGN_CSS.test(link.getAttribute('href') || '') && !link.dataset.gkOff) {
       link.dataset.gkOff = '1';
@@ -1663,7 +1698,12 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
     const nav = $('#gk-nav', bar);
     const siteLogo = $('#header-logo img');
     if (siteLogo) $('.gk-logo-img', bar).src = siteLogo.getAttribute('src');
-    $$('#main-menu-lign a, #gk-site-nav .gkn-main a').forEach((a) => {
+    let siteLinks = $$('#main-menu-lign a, #gk-site-nav .gkn-main a, #main-menu.gkmb > a:not([id])');
+    if (!siteLinks.length) {
+      siteLinks = [['/index.html', 'Accueil'], ['/newslist.html', 'News'], ['/bloglist.html', 'Blogs'], ['/videolist.html', 'Vidéos'], ['/reviewlist.html', 'Tests']]
+        .map(([href, label]) => { const a = document.createElement('a'); a.setAttribute('href', href); a.textContent = label; return a; });
+    }
+    siteLinks.forEach((a) => {
       const key = navKey(a.getAttribute('href') || '');
       const link = h(`<a href="${a.getAttribute('href')}" data-key="${key}">${ICONS[key] || ''}<span></span></a>`);
       $('span', link).textContent = a.textContent.trim();
@@ -1678,7 +1718,8 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
       sub = $('#gk-site-nav .gkn-sub');
       if (sub) { sub.id = 'sub-menu-lign'; $$('.gkn-sep', sub).forEach((x) => x.remove()); }
     }
-    const account = $('#account');
+    let account = $('#account');
+    if (!account && $('#gktop-menu')) ({ account, sub } = accountFromMobileMenu());
     if (account) {
       buildUserMenu(bar, account, sub);
     } else if (sub) {
@@ -1806,6 +1847,10 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
               ${toggle('hideLeft', 'Masquer la colonne de gauche', settings.hideLeft, 'Blogs, news liées, profil…')}
               ${toggle('hideRight', 'Masquer la colonne de droite', settings.hideRight, 'News populaires, avis, fiche du jeu, pubs…')}
               ${toggle('hideSlider', "Masquer le diaporama de l'accueil", settings.hideSlider, 'Les news commencent directement en haut de page')}
+              <div class="gk-field"><span class="gkm-label">Sur téléphone</span>
+                ${seg('mobileSite', settings.mobileSite, [['full', 'Version complète'], ['site', 'Version mobile du site']])}
+                <p class="gk-hint">Version complète : fiche du jeu, news populaires, notifications… comme sur ordinateur. Les blogs restent toujours en version mobile (choix du site).</p>
+              </div>
               <div class="gk-field"><span class="gkm-label">Affichage des listes de l'accueil</span>
                 ${seg('listView', settings.listView, [['full', 'Complète'], ['medium', 'Moyenne'], ['compact', 'Condensée']])}
                 <p class="gk-hint">Complète : grandes images et résumé. Moyenne : petites vignettes, résumé court. Condensée : titres seuls, pour tout voir d'un coup d'œil.</p>
@@ -1847,6 +1892,13 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
           applyTheme();
         } else {
           update({ [name]: value });
+          // Changement de version sur téléphone : on recharge la page dans la version choisie
+          if (name === 'mobileSite' && IS_MOBILE_UA) {
+            const url = new URL(location.href);
+            if (value === 'site') url.searchParams.delete('version');
+            else if (STANDARD_OK.test(url.pathname)) toStandard(url);
+            location.href = url.href;
+          }
         }
       });
     });
@@ -1900,6 +1952,55 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
     if (/^\/member\d/.test(href)) return ICONS.user;
     return ICONS.dot;
   };
+
+  // Version mobile du site : pas de carte #account, juste un menu <details> (avatar, nom, quelques liens).
+  // On recrée la carte et le sous-menu attendus par buildUserMenu.
+  function accountFromMobileMenu() {
+    const menu = $('#gktop-menu');
+    const links = $$('.gktop-box a', menu);
+    const profile = links.find((a) => /^\/member\d+\.html$/.test(a.getAttribute('href') || ''));
+    const account = h('<div id="account"><div id="account-avatar"><img alt="" /></div><div id="account-information"><div id="account-name"><a></a></div></div></div>');
+    const img = $('summary img', menu);
+    if (img) $('img', account).src = img.getAttribute('src');
+    const name = $('#account-name a', account);
+    name.textContent = $('.gktop-name', menu)?.textContent.trim() || '';
+    if (profile) name.setAttribute('href', profile.getAttribute('href'));
+    const sub = h('<div id="sub-menu-lign"></div>');
+    links.forEach((a) => {
+      const c = a.cloneNode(true);
+      c.removeAttribute('onclick');
+      // Le « flux » n'existe que dans l'accueil mobile : la défilante d'amis est son équivalent
+      if (/#flux/.test(c.getAttribute('href') || '')) c.setAttribute('href', '/my_friendstream.html');
+      sub.appendChild(c);
+    });
+    return { account, sub };
+  }
+
+  // Version mobile du site (#main-frame) : on remet son contenu dans la structure de la version complète
+  // (#main-container > #column-1 ou #column-4), pour que toute la mise en page du script s'applique.
+  // On n'ajoute que des conteneurs : aucun élément du site n'est renommé.
+  function adaptMobileSite() {
+    // Décembre 2026, connecté : les pages de blog n'ont plus que #column-0, qui contient l'article (et parfois le
+    // pied de page). On place son contenu dans un #column-4, la colonne des blogs pour le script.
+    const lone = $('#main-container > #column-0');
+    if (lone && !$('#main-container > #column-4') && !$('#main-container > #column-1') && $('.articles-container', lone)) {
+      const col4 = document.createElement('div');
+      col4.id = 'column-4';
+      $$(':scope > :not(#footer):not(.footer-text)', lone).forEach((n) => col4.appendChild(n));
+      lone.after(col4);
+      root.classList.add('gk-single-col');
+    }
+    const frame = $('body > #main-frame');
+    if (!frame || $('#main-container')) return;
+    root.classList.add('gk-mobile-site', 'gk-single-col');
+    const main = document.createElement('div');
+    main.id = 'main-container';
+    const col = document.createElement('div');
+    col.id = /^\/(?:blog\d|blog_article|group)/.test(path) ? 'column-4' : 'column-1';
+    while (frame.firstChild) col.appendChild(frame.firstChild);
+    main.appendChild(col);
+    frame.appendChild(main);
+  }
 
   function buildUserMenu(bar, account, sub) {
     const avatar = $('#account-avatar img', account);
@@ -2747,13 +2848,16 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
     const linkEl = $('#article-blogging-source-link-text', article);
     const tagsIn = $('[id^="tag-form-article-"] input[name="tags"]', article);
     const info = $('.article-information', article);
-    if (!id || !titleEl || !textEl || !info || $('.gk-edit-panel', article)) return null;
+    if (!id || !textEl || !info || $('.gk-edit-panel', article)) return null;
+    // Décembre 2026 : le titre n'est plus modifiable sur place, on l'affiche en lecture seule
+    const titleText = (titleEl || $('.big-title', article))?.textContent.trim() || '';
     article.classList.add('gk-owner-article');
     const clean = (el) => (!el || el.classList.contains('gk-src-empty') ? '' : el.textContent.trim());
 
     const panel = h(`
       <form class="gk-edit-panel" novalidate>
-        <div><label class="gk-edit-label">Titre</label><input type="text" class="gk-title-input" maxlength="64"></div>
+        <div><label class="gk-edit-label">Titre</label><input type="text" class="gk-title-input" maxlength="64">
+          <div class="gk-field-hint gk-title-locked" hidden>Gamekyo ne permet plus de modifier le titre après publication.</div></div>
         <div class="form-textarea gk-edit-text"><label class="gk-edit-label">Texte de l'article</label></div>
         <div><span class="gk-field-label">Source <small>(facultatif)</small></span>
           <div class="gk-src-row"><input type="text" class="gk-src-name" maxlength="64" placeholder="Nom (ex. : Nintendo, IGN…)"><input type="text" class="gk-src-link" inputmode="url" placeholder="Lien (https://…)"></div>
@@ -2766,6 +2870,7 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
         </div>
       </form>`);
     const titleIn = $('.gk-title-input', panel);
+    if (!titleEl) { titleIn.disabled = true; $('.gk-title-locked', panel).hidden = false; }
     const nameIn = $('.gk-src-name', panel);
     const linkIn = $('.gk-src-link', panel);
     const status = $('.gk-edit-status', panel);
@@ -2783,7 +2888,7 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
     let original = null;
     const setStatus = (msg, err = false) => { status.textContent = msg; status.classList.toggle('gk-err', err); };
     const load = async () => {
-      original = { title: titleEl.textContent.trim(), name: clean(nameEl), link: clean(linkEl), tags: tagsIn ? splitTags(tagsIn.value) : [], text: null };
+      original = { title: titleText, name: clean(nameEl), link: clean(linkEl), tags: tagsIn ? splitTags(tagsIn.value) : [], text: null };
       titleIn.value = original.title; nameIn.value = original.name; linkIn.value = original.link;
       if (tags) tags.set(original.tags);
       saveBtn.disabled = true; ta.disabled = true; ta.value = ''; setStatus('Chargement du texte…');
@@ -2806,7 +2911,7 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
       if (!title || !ta.value.trim()) { setStatus('Le titre et le texte sont obligatoires.', true); return; }
       linkIn.value = normalizeLink(linkIn.value);
       const jobs = [];
-      if (title !== original.title) jobs.push(['article-blogging-title-text', title]);
+      if (titleEl && title !== original.title) jobs.push(['article-blogging-title-text', title]);
       if (ta.value !== original.text) jobs.push(['article-blogging-text-text', ta.value]);
       if (nameIn.value.trim() !== original.name) jobs.push(['article-blogging-source-name-text', nameIn.value.trim()]);
       if (linkIn.value !== original.link) jobs.push(['article-blogging-source-link-text', linkIn.value]);
@@ -3059,6 +3164,7 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
     const oldSearch = $('#search-form');
     if (oldSearch) oldSearch.closest('.box-frame')?.style.setProperty('display', 'none');
 
+    adaptMobileSite();
     // Certaines pages (recherche…) oublient de fermer un bloc : le pied de page finit dans la grille
     const main = $('#main-container');
     const footer = $('#footer');

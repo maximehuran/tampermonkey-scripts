@@ -2,6 +2,22 @@
 
 Toutes les versions sont aussi publiées dans les [Releases](https://github.com/maximehuran/tampermonkey-scripts/releases).
 
+## 1.16.0 — Téléphones et blogs (refonte de Gamekyo, suite)
+
+Gamekyo sert maintenant une version mobile à part (sans colonnes ni menu) aux téléphones et tablettes, et a simplifié ses pages de blog pour les membres connectés.
+
+### Corrections
+- Téléphone : news, vidéos, tests, listes et accueil s'affichaient dans la version mobile du site, que le script ne reconnaissait pas (plus de bandeau dégradé sous le titre, menu du site avec des icônes géantes, plus de menu compte). Le script ouvre désormais la version complète du site (paramètre officiel `?version=standard`, ajouté aux liens au clic) : tout redevient comme avant, fiche du jeu et news populaires comprises.
+- Les blogs ignorent ce paramètre et restent en version mobile : le script réorganise la page (barre du haut avec ses rubriques, menu compte, commentaires, « C'est votre article », formulaire « Modifier »).
+- Ordinateur, connecté : les pages de blog n'ont plus qu'une colonne (profil et bloc Administration retirés par le site) et l'article se retrouvait dans la colonne étroite de gauche. Il reprend toute la largeur.
+- « Modifier » sur ses articles ne s'ouvrait plus : le site ne permet plus de modifier le titre après publication. Le formulaire s'ouvre, titre en lecture seule ; texte, source et tags restent modifiables.
+
+### Nouveautés
+- Réglage « Sur téléphone » : version complète (par défaut) ou version mobile du site, remise aux couleurs du script.
+
+### Développement
+- `tests/layout.test.mjs` teste aussi un téléphone (identifiant Firefox Android) et le formulaire « Modifier » sur ordinateur. Avec la 1.15.1, 14 contrôles échouent ; tous passent avec la 1.16.0.
+
 ## 1.15.1 — Mode nuit du site et commentaires
 
 Nouvelle vague de modifications de Gamekyo : un mode nuit officiel (`dark.css`, bouton lune) et une fiche de jeu refaite.
