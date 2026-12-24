@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Gamekyo Modern
 // @namespace    https://www.gamekyo.com/
-// @version      1.16.0
+// @version      1.16.1
 // @description  Refonte moderne de Gamekyo : design épuré, mode sombre, responsive, images HD, lecture confortable.
 // @match        https://www.gamekyo.com/*
 // @match        http://www.gamekyo.com/*
@@ -1322,6 +1322,111 @@ html.gk .gk-quote {
 }
 html.gk .gk-quote-author { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
 html.gk .box-frame:has(#add-article-form) { overflow: visible; }
+
+/* ---------- Écrire un article : parcours en 4 étapes du site (décembre 2026, classes gkw-*) ---------- */
+/* Son style d'origine est dans likes.css, que le script désactive : on le refait aux couleurs du thème. */
+html.gk .gkw { margin: 0 0 14px; padding: 22px 24px 24px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); color: var(--text); font-size: 14px; line-height: 1.45; text-align: left; }
+html.gk .gkw *, html.gk .gkw *::before, html.gk .gkw *::after { box-sizing: border-box; }
+html.gk .gkw a { color: var(--accent); text-decoration: none; }
+html.gk .gkw svg { flex: 0 0 auto; width: 20px; height: 20px; }
+html.gk .gkw-top { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px 16px; margin: 0 0 18px; padding: 0 0 16px; border-bottom: 1px solid var(--border); }
+html.gk .gkw a.gkw-back { display: inline-flex; align-items: center; gap: 2px; margin: 0 0 6px -4px; color: var(--muted); font-size: 13px; font-weight: 700; }
+html.gk .gkw-back svg { width: 16px; height: 16px; }
+html.gk .gkw a.gkw-back:hover { color: var(--accent); }
+html.gk .gkw-h1 { margin: 0; padding: 0; color: var(--text); font-size: 22px; font-weight: 800; line-height: 1.2; }
+html.gk .gkw-where { margin: 3px 0 0; color: var(--muted); font-size: 13.5px; }
+html.gk .gkw-where a { font-weight: 700; }
+html.gk .gkw-steps { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+html.gk .gkw-steps li { display: flex; align-items: center; gap: 6px; margin: 0; padding: 4px 11px 4px 4px; border-radius: 999px; background: var(--surface-3); color: var(--muted); font-size: 12.5px; font-weight: 700; list-style: none; }
+html.gk .gkw-steps li span { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); font-size: 11.5px; }
+html.gk .gkw-steps li svg { width: 13px; height: 13px; stroke-width: 3; }
+html.gk .gkw-steps li.gkw-now { background: var(--accent); color: #fff; }
+html.gk .gkw-steps li.gkw-now span { background: #fff; color: #1f5fa8; }
+html.gk .gkw-steps li.gkw-done { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); }
+html.gk .gkw-steps li.gkw-done span { background: var(--green); color: var(--surface); }
+html.gk .gkw-steps li.gkw-skip { background: none; color: var(--muted); opacity: .7; box-shadow: inset 0 0 0 1px var(--border); }
+html.gk .gkw-steps li.gkw-skip span { background: var(--surface-3); }
+html.gk .gkw-intro { margin: 0 0 12px; color: var(--text-soft); font-size: 15px; font-weight: 700; }
+html.gk .gkw-choices { display: grid; gap: 12px; }
+html.gk .gkw a.gkw-choice { display: flex; align-items: center; gap: 14px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); color: var(--text); transition: border-color .15s, box-shadow .15s; }
+html.gk .gkw a.gkw-choice:hover { border-color: var(--accent); box-shadow: 0 4px 14px var(--accent-soft); }
+html.gk .gkw-ico { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 48px; height: 48px; border-radius: 14px; }
+html.gk .gkw-ico svg { width: 26px; height: 26px; }
+html.gk .gkw-ico-game { background: var(--accent-soft); color: var(--accent); }
+html.gk .gkw-ico-pen { background: color-mix(in srgb, var(--orange) 16%, transparent); color: var(--orange); }
+html.gk .gkw-choice-txt { flex: 1 1 auto; min-width: 0; }
+html.gk .gkw-choice-txt b { display: block; font-size: 16px; font-weight: 800; }
+html.gk .gkw-choice-txt small { display: block; margin: 2px 0 0; color: var(--muted); font-size: 13px; line-height: 1.4; font-weight: 400; }
+html.gk .gkw-go { display: inline-flex; color: var(--muted); }
+html.gk .gkw-choice:hover .gkw-go { color: var(--accent); }
+html.gk .gkw-label { margin: 18px 0 8px; color: var(--muted); font-size: 11.5px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; }
+html.gk .gkw-intro + .gkw-label { margin-top: 0; }
+html.gk .gkw-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+html.gk .gkw a.gkw-tile { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); font-size: 14px; font-weight: 700; line-height: 1.25; transition: border-color .15s, background .15s; }
+html.gk .gkw a.gkw-tile:hover { border-color: var(--accent); background: var(--accent-soft); }
+html.gk .gkw span.gk-sup { flex: 0 0 auto; vertical-align: 0; }
+html.gk .gkw-mini { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-width: 44px; height: 22px; border-radius: 6px; background: var(--surface-3); color: var(--muted); }
+html.gk .gkw-mini svg { width: 15px; height: 15px; }
+html.gk .gkw-chip { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 8px 8px 8px 10px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); }
+html.gk .gkw-chip-txt { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--text-soft); text-overflow: ellipsis; white-space: nowrap; }
+html.gk .gkw-chip > a { flex: 0 0 auto; padding: 5px 12px; border-radius: 999px; background: var(--surface-3); font-size: 12.5px; font-weight: 700; }
+html.gk .gkw-chip > a:hover { background: var(--accent-soft); }
+html.gk .gkw-count { display: inline-block; margin: 0 0 0 4px; padding: 1px 8px; border-radius: 999px; background: var(--surface-3); color: var(--muted); font-size: 12px; vertical-align: 1px; }
+html.gk .gkw-search { position: relative; margin: 0 0 10px; }
+html.gk .gkw-search svg { position: absolute; top: 50%; left: 12px; width: 18px; height: 18px; margin-top: -9px; color: var(--muted); pointer-events: none; }
+html.gk .gkw .gkw-search .gkw-input { padding-left: 38px !important; }
+html.gk .gkw-list { max-height: 420px; padding: 4px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
+html.gk .gkw-it { display: block; position: relative; margin: 0; padding: 9px 12px 9px 38px; border-radius: 8px; color: var(--text); font-size: 14px; cursor: pointer; }
+html.gk .gkw-it:hover { background: var(--surface-3); }
+html.gk .gkw-it input { position: absolute; top: 50%; left: 12px; width: 16px; height: 16px; margin: -8px 0 0; accent-color: var(--accent); }
+html.gk .gkw-it:has(input:checked) { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+html.gk .gkw-it-none { color: var(--muted); font-style: italic; }
+html.gk .gkw-field { margin: 0 0 14px; }
+html.gk .gkw-field > label { display: block; margin: 0 0 6px; color: var(--text-soft); font-size: 13.5px; font-weight: 700; }
+html.gk .gkw-field > label small { color: var(--muted); font-size: 12px; font-weight: 400; }
+html.gk .gkw .gkw-input { display: block; width: 100% !important; height: 42px; margin: 0; padding: 0 12px !important; border: 1px solid var(--border) !important; border-radius: var(--radius-sm); background: var(--surface-2) none !important; color: var(--text) !important; font: inherit; font-size: 15px; text-align: left; outline: 0; box-shadow: none; transition: border-color .15s, box-shadow .15s; -webkit-appearance: none; appearance: none; }
+html.gk .gkw .gkw-input:focus { border-color: var(--accent) !important; box-shadow: 0 0 0 3px var(--accent-soft); }
+html.gk .gkw .gkw-input::placeholder { color: var(--muted); opacity: .8; }
+html.gk .gkw textarea.gkw-input { height: 320px; padding: 10px 12px !important; line-height: 1.5; resize: vertical; }
+html.gk .gkw .gkw-input.yellow-textarea { border-color: var(--orange) !important; background: color-mix(in srgb, var(--orange) 10%, var(--surface-2)) none !important; }
+html.gk .gkw-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; }
+html.gk .gkw .gkw-tool { height: 30px; margin: 0; padding: 0 11px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); color: var(--text-soft); font: inherit; font-size: 12.5px; font-weight: 600; line-height: 28px; cursor: pointer; box-shadow: none; }
+html.gk .gkw .gkw-tool:hover { border-color: var(--accent); color: var(--accent); filter: none; }
+html.gk .gkw-tools .gk-smiley-btn { position: relative; margin: 0; padding: 0; border: 0; background: none; }
+html.gk .gkw-tools .gk-smiley-btn > a.gkw-tool { display: inline-block; }
+html.gk .gkw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+html.gk .gkw-grid > .gk-field-hint { grid-column: 1 / -1; margin: -8px 0 14px; }
+html.gk .gkw-msg { margin: 4px 0 14px; padding: 12px 14px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--green); font-size: 14px; font-weight: 600; text-align: left; }
+html.gk .gkw-msg:empty { display: none; }
+html.gk .gkw-msg.red-font { background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red) !important; }
+html.gk .gkw-msg a { color: inherit !important; font-weight: 700; text-decoration: underline; }
+html.gk .gkw-actions { display: flex; justify-content: flex-end; gap: 10px; margin: 6px 0 0; }
+html.gk .gkw .gkw-btn { height: 46px; margin: 0; padding: 0 26px !important; border: 0 !important; border-radius: 999px; background: var(--accent) !important; color: #fff !important; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; -webkit-appearance: none; appearance: none; }
+html.gk .gkw .gkw-btn:hover { filter: brightness(1.1); }
+html.gk .gkw .gkw-btn:disabled { opacity: .55; cursor: default; }
+html.gk .gkw-pick .gkw-actions { position: sticky; bottom: 0; margin: 0; padding: 12px 0 2px; background: var(--surface); }
+html.gk .gkw-help { margin: 18px 0 0; padding: 12px 0 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; }
+html.gk .gkw-help summary { color: var(--accent); font-weight: 700; cursor: pointer; }
+html.gk .gkw-help div { margin: 8px 0 0; line-height: 1.6; }
+html.gk .gkw .gk-counter { margin-top: 4px; }
+html.gk .gkw .gk-preview { margin: 10px 0 0; }
+@media (max-width: 700px) {
+  html.gk .gkw { padding: 16px 14px 18px; }
+  html.gk .gkw-top { display: block; margin-bottom: 14px; padding-bottom: 12px; }
+  html.gk .gkw-h1 { font-size: 20px; }
+  html.gk .gkw-steps { margin: 12px 0 0; }
+  html.gk .gkw-steps li:not(.gkw-now) { padding-right: 4px; font-size: 0; }
+  html.gk .gkw-steps li:not(.gkw-now) span { font-size: 11.5px; }
+  html.gk .gkw a.gkw-choice { gap: 12px; padding: 14px 12px; }
+  html.gk .gkw-ico { width: 42px; height: 42px; border-radius: 12px; }
+  html.gk .gkw-tiles { grid-template-columns: 1fr 1fr; }
+  html.gk .gkw a.gkw-tile { gap: 8px; padding: 8px 10px; font-size: 13px; }
+  html.gk .gkw-list { max-height: 52vh; }
+  html.gk .gkw-grid { grid-template-columns: 1fr; }
+  html.gk .gkw .gkw-input { font-size: 16px; }
+  html.gk .gkw textarea.gkw-input { height: 240px; }
+  html.gk .gkw-actions .gkw-btn { width: 100%; }
+}
 
 /* ---------- Footer ---------- */
 html.gk #footer {
@@ -2702,6 +2807,7 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
     });
     $('a', btn).addEventListener('click', () => btn.classList.toggle('gk-open'));
     document.addEventListener('click', (e) => { if (!btn.contains(e.target)) btn.classList.remove('gk-open'); });
+    if (toolbar.classList.contains('gkw-tools')) { btn.classList.remove('tagSelection'); $('a', btn).classList.add('gkw-tool'); }
     toolbar.appendChild(btn);
   }
 
@@ -2742,7 +2848,7 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
     });
 
     // Barre d'outils du site juste au-dessus du champ : ajout d'un sélecteur de smileys s'il n'y en a pas
-    const toolbar = !inPlace && ta.closest('.form-textarea')?.querySelector('.form-textarea-field:has(> .tagSelection)');
+    const toolbar = !inPlace && (ta.closest('.form-textarea')?.querySelector('.form-textarea-field:has(> .tagSelection)') || ta.closest('.gkw-field')?.querySelector('.gkw-tools'));
     if (toolbar && !$('#popup, .gk-smiley-btn', toolbar)) buildSmileyPicker(ta, toolbar);
   }
 
@@ -2947,7 +3053,12 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
     const tagsIn = form && $('#tags', form);
     if (!form || form.dataset.gkCreate) return;
     form.dataset.gkCreate = '1';
-    if (name && link) {
+    const wizard = form.classList.contains('gkw-form') || !!form.closest('.gkw');
+    if (wizard && name && link) {
+      // Décembre 2026 : le site met déjà nom et lien côte à côte
+      link.setAttribute('inputmode', 'url');
+      name.closest('.gkw-grid')?.append(h('<div class="gk-field-hint">Une seule source par article. Pour en citer d\'autres, ajoutez leurs liens dans le texte.</div>'));
+    } else if (name && link) {
       link.closest('.form-textarea')?.classList.add('gk-hidden-row');
       const row = h('<div class="gk-src-row"></div>');
       name.before(row);
@@ -2966,6 +3077,8 @@ html[data-gk-list="compact"] .tip-container-new .details { display: none; }
       tagsIn.after(chips.el);
       const label = tagsIn.closest('.form-textarea')?.querySelector('.form-textarea-text');
       if (label) label.lastChild.textContent = ' tags :';
+      const small = tagsIn.closest('.gkw-field')?.querySelector('label small');
+      if (small) small.textContent = '(facultatif)';
       chips.el.after(h('<div class="gk-field-hint">Entrée ou virgule pour ajouter un tag.</div>'));
     }
     // Avant l'envoi par le site : tag en cours de saisie pris en compte, lien complété

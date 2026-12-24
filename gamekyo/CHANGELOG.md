@@ -2,6 +2,15 @@
 
 Toutes les versions sont aussi publiées dans les [Releases](https://github.com/maximehuran/tampermonkey-scripts/releases).
 
+## 1.16.1 — Écrire un article
+
+### Corrections
+- « Écrire un article » était cassé : Gamekyo a refait ce parcours en 4 étapes (sujet, plateforme, jeu, article) et son style se trouve dans une feuille que le script désactive. Résultat : icônes géantes, étapes en liste, formulaire en vrac. Le script habille maintenant les 4 étapes à ses couleurs, en clair comme en sombre, sur ordinateur et sur téléphone.
+- Formulaire d'article : l'aperçu en direct, le compteur du titre, le sélecteur de smileys et les tags en pastilles sont de retour dans la nouvelle mise en page.
+
+### Développement
+- `tests/layout.test.mjs` parcourt les 4 étapes et vérifie l'envoi du formulaire (intercepté, rien n'est publié). Avec la 1.16.0, 7 contrôles échouent.
+
 ## 1.16.0 — Téléphones et blogs (refonte de Gamekyo, suite)
 
 Gamekyo sert maintenant une version mobile à part (sans colonnes ni menu) aux téléphones et tablettes, et a simplifié ses pages de blog pour les membres connectés.

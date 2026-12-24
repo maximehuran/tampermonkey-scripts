@@ -136,6 +136,43 @@ if (COOKIE) {
     await page.waitForFunction(() => { const t = document.querySelector('.gk-edit-panel textarea'); return t && !t.disabled && t.value.length > 20; }, null, { timeout: 15000 }).catch(() => {});
     check('formulaire « Modifier » ouvert avec le texte', await page.evaluate(() => { const t = document.querySelector('.gk-edit-panel textarea'); return !!t && t.value.length > 20 && document.querySelector('.gk-edit-panel').getBoundingClientRect().height > 0; }));
   }
+  await page.close();
+
+  // « Écrire un article » : parcours en 4 étapes du site (classes gkw-*), dont le style vient du script
+  console.log('-- écrire un article');
+  const posts = [];
+  // Aucune écriture : tout envoi de formulaire vers le site est intercepté
+  await ctx.route((u) => /gamekyo\.com/.test(u.hostname), (r) => { if (r.request().method() === 'POST') { posts.push({ url: r.request().url(), body: r.request().postData() || '' }); return r.abort(); } return r.fallback(); });
+  const open = async (url) => { const pg = await ctx.newPage(); await pg.goto(BASE + url, { waitUntil: 'domcontentloaded', timeout: 90000 }); await pg.waitForTimeout(2500); return pg; };
+  const box = (pg) => pg.evaluate(() => {
+    const r = (sel) => document.querySelector(sel)?.getBoundingClientRect();
+    const steps = [...document.querySelectorAll('.gkw-steps li')].map((li) => Math.round(li.getBoundingClientRect().top));
+    return { card: getComputedStyle(document.querySelector('.gkw')).backgroundColor, bigSvg: Math.max(0, ...[...document.querySelectorAll('.gkw svg')].map((v) => v.getBoundingClientRect().width)),
+      stepsInline: steps.length === 4 && new Set(steps).size === 1, h: document.documentElement.scrollHeight, r: Object.fromEntries(['.gkw', '.gkw-choice', '.gkw-list'].map((k) => [k, r(k)?.height])) };
+  });
+  let pg = await open('/blog_add_type.html'); let v = await box(pg);
+  check('étape 1 : icônes à leur taille', v.bigSvg > 0 && v.bigSvg <= 30, `${v.bigSvg}px`);
+  check('étape 1 : étapes en ligne, carte aux couleurs du thème', v.stepsInline && v.card !== 'rgba(0, 0, 0, 0)', v.card);
+  check('étape 1 : deux choix en cartes', await pg.locator('.gkw-choice').count() === 2 && v.r['.gkw-choice'] < 120, `${v.r['.gkw-choice']}`);
+  await pg.close();
+  pg = await open('/blog_add_type_game.html');
+  check('étape 2 : plateformes en grille', await pg.evaluate(() => { const t = [...document.querySelectorAll('.gkw-tiles')[0].children].map((e) => e.getBoundingClientRect()); return t.length > 3 && t[0].top === t[1].top && t[1].left > t[0].right; }));
+  await pg.close();
+  pg = await open('/blog_add_type_game_25.html'); v = await box(pg);
+  await pg.fill('#gkw-q', 'mario'); await pg.waitForTimeout(300);
+  check('étape 3 : liste des jeux défilante et recherche', v.r['.gkw-list'] <= 430 && await pg.locator('#gkw-list label:visible').count() < 30 && v.bigSvg <= 30, `${v.r['.gkw-list']}`);
+  await pg.close();
+  pg = await open('/blog_add.html'); v = await box(pg);
+  check('étape 4 : icônes à leur taille, étapes en ligne', v.bigSvg <= 30 && v.stepsInline, `${v.bigSvg}px`);
+  check('étape 4 : aperçu, smileys et tags en pastilles', await pg.evaluate(() => !!document.querySelector('.gkw .gk-preview') && !!document.querySelector('.gkw-tools .gk-smiley-btn') && !!document.querySelector('.gkw .gk-chips') && document.querySelector('#tags').getBoundingClientRect().height === 0));
+  await pg.fill('#title', 'Titre de test'); await pg.fill('#text', '[g]Bonjour[/g] test'); await pg.fill('#source_name', 'Github'); await pg.fill('#source_link', 'github.com/x');
+  await pg.locator('.gkw .gk-chips input').fill('zelda'); await pg.keyboard.press('Enter'); await pg.locator('.gkw .gk-chips input').fill('test auto');
+  check('étape 4 : aperçu du texte', (await pg.locator('.gkw .gk-preview-body').innerText()).includes('Bonjour'));
+  posts.length = 0;
+  await pg.click('.gkw-actions .gkw-btn'); await pg.waitForTimeout(2500);
+  const sent = decodeURIComponent((posts.find((x) => /Titre/.test(decodeURIComponent(x.body.replace(/\+/g, ' ')))) || { body: '' }).body.replace(/\+/g, ' '));
+  check('étape 4 : envoi avec titre, tags et lien complété (intercepté)', /Titre de test/.test(sent) && /zelda, ?test auto/.test(sent) && /https:\/\/github\.com\/x/.test(sent), sent.slice(0, 200) || posts.map((x) => x.url).join(' '));
+  await pg.close();
   await ctx.close();
 }
 
